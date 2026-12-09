@@ -60,13 +60,21 @@ Pages serves:
 # 1. commit your source change on main
 git add -A && git commit -m "describe the change" && git push origin main
 
-# 2. push the fresh build to gh-pages
+# 2. push the fresh build to gh-pages, on top of the previous one
 npm run build
-rm -rf /tmp/ghp && mkdir -p /tmp/ghp && cp -r dist/. /tmp/ghp/
+rm -rf /tmp/ghp && git clone --branch gh-pages --depth 1 \
+  https://github.com/noorapp50-sudo/noorapp50-sudo.github.io.git /tmp/ghp
+rsync -a dist/ /tmp/ghp/          # no --delete on purpose, see below
 cd /tmp/ghp && touch .nojekyll \
-  && git init -b gh-pages && git add -A && git commit -m "build" \
-  && git push --force https://github.com/noorapp50-sudo/noorapp50-sudo.github.io.git gh-pages
+  && git add -A && git commit -m "build" && git push origin gh-pages
 ```
+
+Do not wipe the branch on each deploy: `rsync` without `--delete` leaves the
+previous build's hashed files in place. GitHub Pages serves `index.html` with a
+10-minute cache, so someone can still hold yesterday's HTML while the new build
+is live; keeping the old hashed assets means their page still loads instead of
+going blank. `public/recover.js` covers the remaining case: if the bundle 404s,
+it reloads once with a cache-busting query rather than showing a white screen.
 
 GitHub Pages redeploys within about a minute. `.nojekyll` must stay in the built
 output so Pages serves the files as-is instead of running Jekyll.
